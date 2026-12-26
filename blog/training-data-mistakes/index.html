@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What bad training data taught my model | Yixuan Xu</title>
+<meta name="description" content="“uh im good,” said the user. “Nice name, Isabel!” said the model.">
+<meta property="og:title" content="What bad training data taught my model | Yixuan Xu">
+<meta property="og:description" content="“uh im good,” said the user. “Nice name, Isabel!” said the model.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="article">
+<header class="top"><a href="../../index.html" class="name">yixuan xu</a></header>
+
+<main>
+<h1>What bad training data taught my model</h1>
+<p class="lede">“uh im good,” said the user. “Nice name, Isabel!” said the model.</p>
+<img class="hero" src="thumbnail.svg" alt="" width="800" height="400">
+<p>Most of the odd behavior in <a href="../small-chat-model/index.html">Major</a>, my 43M-parameter chat model, came from data I had made for it. A model this small copies patterns very literally, which makes it good at exposing mistakes in a dataset. These are the ones I learned the most from.</p>
+
+<h2>Templates become reflexes</h2>
+<p>I generated name introductions from templates, and some of them started with “uh”. The model concluded that any message starting with “uh” was somebody giving their name. That is how “uh im good” got “Nice name, Isabel!”.</p>
+
+<h2>So do gaps</h2>
+<p>When someone typed “idk”, “hmm” or “ok”, the model said hello again. The training data had no examples of replying to messages like those, so it fell back on its most common opening. Adding varied examples cut those stray greetings from 47% to 12% on a held-out test.</p>
+
+<h2>A wrong label is learned exactly</h2>
+<p>One version of Major writes a short plan before each reply. The plans came from rules, and one rule often failed to find the fact a question was asking about. It then wrote “they have not told me” directly above the correct answer, in 1,518 examples against 522 correct ones.</p>
+<p>Recall fell to 41 out of 60. With the rule fixed and memory examples weighted more heavily, it rose to 55.</p>
+
+<h2>Every long chat ended the same way</h2>
+<p>In the training set, 98% of chats with a long history ended in a question about something the user had said. So in any long chat, the model started remembering things nobody had told it: “You said you live in Antarctica.”</p>
+<p>Adding long chats that end in ordinary messages fixed most of it. My first attempt overcorrected with too many “you haven’t told me yet” replies, and recall dropped from 49 to 34 out of 60. I didn’t release that one.</p>
+
+<h2>Teachers pass on their mistakes</h2>
+<p>I used a 7B model to write some of the conversations. It claimed that Lima is known for heavy rainfall. Lima is a desert city. Those conversations did nothing for the model’s score on facts.</p>
+
+<h2>Read the replies</h2>
+<p>Real chats exposed most of these problems. A score can tell you that recall fell; reading the replies is how you find out the model thinks you live in Antarctica.</p>
+<p><a href="https://github.com/yixuanxu-ai/major">Code and full report</a></p>
+</main>
+
+<section id="comments" data-post="training-data-mistakes"></section>
+<script src="../../assets/auth.js"></script>
+<script src="../../assets/comments.js"></script>
+<script src="../../assets/cat.js"></script>
+</body>
+</html>

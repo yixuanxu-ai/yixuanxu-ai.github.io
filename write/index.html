@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write | Yixuan Xu</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="article write">
+<header class="top"><a href="../index.html" class="name">yixuan xu</a></header>
+
+<main>
+<p id="notice" hidden></p>
+
+<div id="list" hidden>
+  <div class="heading"><h1>Your posts</h1><a class="button" href="index.html?new">New post</a></div>
+  <div id="posts"></div>
+</div>
+
+<form id="builder" hidden>
+  <div class="heading"><h1 id="heading">New post</h1><a href="index.html">All posts</a></div>
+  <p class="hint" id="restored" hidden>Restored changes you hadn’t saved. <button type="button" class="link" id="discard">Discard them</button></p>
+
+  <label for="post-title">Title</label>
+  <input id="post-title" maxlength="120" autocomplete="off">
+  <label for="summary">Summary, shown on the card</label>
+  <input id="summary" maxlength="300" autocomplete="off">
+
+  <h2>Thumbnail</h2>
+  <div id="thumbnail"></div>
+
+  <div class="heading"><h2>Content</h2><div class="segments"><button type="button" id="show-write" aria-pressed="true">Write</button><button type="button" id="show-preview" aria-pressed="false">Preview</button></div></div>
+  <div id="writing">
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting"></div>
+    <textarea id="content" aria-label="Content, in Markdown" spellcheck="true"></textarea>
+    <input type="file" id="picture" accept="image/*" hidden>
+  </div>
+  <div class="post-body" id="preview" hidden></div>
+
+  <p class="hint" id="status" role="status"></p>
+  <p class="error" id="error" role="alert"></p>
+  <div class="actions">
+    <button type="button" class="button" id="publish">Publish</button>
+    <button type="button" class="button quiet" id="save">Save draft</button>
+    <a id="view" hidden>View post</a>
+    <button type="button" class="link" id="delete" hidden>Delete</button>
+  </div>
+</form>
+</main>
+<script src="../assets/auth.js"></script>
+<script src="../assets/pictures.js"></script>
+<script src="../assets/markdown.js"></script>
+<script src="../assets/write.js"></script>
+<script src="../assets/cat.js"></script>
+</body>
+</html>

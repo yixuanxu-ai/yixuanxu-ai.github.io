@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A chat model in 13 megabytes | Yixuan Xu</title>
+<meta name="description" content="Major has 43 million parameters stored at 2 bits each. It can hold a short conversation, and it knows almost nothing.">
+<meta property="og:title" content="A chat model in 13 megabytes | Yixuan Xu">
+<meta property="og:description" content="Major has 43 million parameters stored at 2 bits each. It can hold a short conversation, and it knows almost nothing.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="article">
+<header class="top"><a href="../../index.html" class="name">yixuan xu</a></header>
+
+<main>
+<h1>A chat model in 13 megabytes</h1>
+<p class="lede">Major has 43 million parameters stored at 2 bits each. It can hold a short conversation, and it knows almost nothing.</p>
+<img class="hero" src="thumbnail.svg" alt="" width="800" height="400">
+<p>Major is an English chat model small enough for a microcontroller. The target is an ESP32-S3 with 16 MB of flash and 8 MB of PSRAM, so the whole model has to fit in one and everything it needs while running has to fit in the other.</p>
+<p>The finished file is 13.19 MB. Memory peaks at 7.65 MB against a budget of 7.86 MB, which leaves about 3% spare.</p>
+
+<h2>Training at 2 bits from the start</h2>
+<p>Major uses the Needle 2 architecture from Cactus Compute, trained from random initialization. Weights are 2-bit and the embedding is 4-bit. The model trains with that quantization from step 0, and I only evaluate the quantized version, since that is the one that ships.</p>
+<p>Pretraining covered 1.63 billion tokens, mostly educational web text, stories and Simple English Wikipedia. The main run took 2 hours 8 minutes on one H100 and cost $9.15. The first release and all its experiments came to about $31.</p>
+
+<h2>Giving it a calculator</h2>
+<p>Early versions guessed at sums. Teaching the model to write out hundreds, tens and ones got three-digit sums right 4 times in 42, because one small step usually went wrong.</p>
+<p>So the model now writes <code>763 + 918 =</code>, the engine fills in <code>1681</code>, and the model carries on. It still has to pick the right sum and copy the numbers. With that change, the current version gets all 42 right.</p>
+
+<h2>What it can’t do</h2>
+<table>
+<thead><tr><th scope="col">Test of Major 1 Flash</th><th scope="col">Score</th></tr></thead>
+<tbody>
+<tr><td>One-step maths, new wording</td><td>142 / 155</td></tr>
+<tr><td>Recalling a fact from earlier in the chat</td><td>54 / 60</td></tr>
+<tr><td>Problems with several steps</td><td>14 / 40</td></tr>
+<tr><td>Facts it was never trained on</td><td>3 / 45</td></tr>
+</tbody>
+</table>
+<p>These are my own small, automatic tests. On public benchmarks, the earlier Major 1 scored below GPT-2, and was at chance on ARC-Challenge and HellaSwag. It learned to chat and to repeat what it was shown.</p>
+<p>The firmware has booted in Espressif’s emulator, where replies match the desktop engine. I haven’t measured it on a physical board yet. My estimate is about half a second per token.</p>
+<p><a href="https://github.com/yixuanxu-ai/major">Code and full report</a><br><a href="https://huggingface.co/theguywhosucks/major-1-flash">Model on Hugging Face</a></p>
+</main>
+
+<section id="comments" data-post="small-chat-model"></section>
+<script src="../../assets/auth.js"></script>
+<script src="../../assets/comments.js"></script>
+<script src="../../assets/cat.js"></script>
+</body>
+</html>

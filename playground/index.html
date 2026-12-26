@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground | Yixuan Xu</title>
+<meta name="description" content="Try the models I’ve trained.">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="article playground">
+<header class="top"><a href="../index.html" class="name">yixuan xu</a></header>
+
+<main>
+<h1>Playground</h1>
+<p class="lede">Try the models I’ve trained.</p>
+
+<div id="gate" class="gate" hidden>
+  <p>You need an account to use the models.</p>
+  <a class="button" href="../login/index.html?playground">Log in or sign up</a>
+</div>
+
+<div id="play" hidden>
+  <div class="tabs" role="tablist" aria-label="Models">
+    <button type="button" role="tab" id="tab-major" aria-controls="major"><span class="mascot"><img src="../assets/mascots/major.png" alt=""></span>Major</button>
+    <button type="button" role="tab" id="tab-m1" aria-controls="m1"><span class="mascot"><img src="../assets/mascots/m1.png" alt=""></span>m1</button>
+    <button type="button" role="tab" id="tab-m1p" aria-controls="m1p"><span class="mascot"><img src="../assets/mascots/m1p.png" alt=""></span>m1+</button>
+    <button type="button" role="tab" id="tab-v1" aria-controls="v1"><span class="mascot"><img src="../assets/mascots/v1.png" alt=""></span>v1</button>
+    <button type="button" role="tab" id="tab-pedestrians" aria-controls="pedestrians"><span class="mascot"><img src="../assets/mascots/pedestrians.png" alt=""></span>Pedestrians</button>
+    <button type="button" role="tab" id="tab-coldet" aria-controls="coldet"><span class="mascot"><img src="../assets/mascots/coldet.png" alt=""></span>ColDet</button>
+    <a href="vanilla/index.html"><span class="mascot"><img src="../assets/mascots/vanilla.png" alt=""></span>Vanilla</a>
+  </div>
+
+  <section class="panel" id="major" role="tabpanel" aria-labelledby="tab-major">
+    <p>A 13 MB chat model. It’s good at small talk and simple sums, and often wrong about facts.</p>
+    <div class="chat" id="chat" role="log" aria-label="Chat with Major" tabindex="0"></div>
+    <form class="row" id="major-form">
+      <input id="message" aria-label="Message" placeholder="Say hi" maxlength="1000" autocomplete="off" required>
+      <button class="button">Send</button>
+    </form>
+    <p class="error" role="alert"></p>
+  </section>
+
+  <section class="panel sprites" id="m1" role="tabpanel" aria-labelledby="tab-m1">
+    <p>Mosaic’s m1 draws 64×64 pixel art from a prompt. You get 5 sprites a day.</p>
+    <div class="unlocked">
+      <div class="stage" aria-live="polite"></div>
+      <form class="row">
+        <input name="prompt" aria-label="Prompt" placeholder="a sleepy orange cat" maxlength="300" autocomplete="off" required>
+        <button class="button">Draw</button>
+      </form>
+    </div>
+    <p class="error" role="alert"></p>
+  </section>
+
+  <section class="panel sprites" id="m1p" role="tabpanel" aria-labelledby="tab-m1p">
+    <p>The bigger, sharper version of m1. Supporters get 25 sprites a day.</p>
+    <div class="gate locked" hidden>
+      <p>m1+ is for Supporters, $15 a month on Patreon.</p>
+      <div class="gate-actions"><a class="button" href="https://www.patreon.com/checkout/Theguywhosucks?rid=30401509" target="_blank" rel="noopener">Become a Supporter</a> <button type="button" class="link">I’m already one</button></div>
+    </div>
+    <div class="unlocked" hidden>
+      <div class="stage" aria-live="polite"></div>
+      <form class="row">
+        <input name="prompt" aria-label="Prompt" placeholder="a fox with a paintbrush" maxlength="300" autocomplete="off" required>
+        <button class="button">Draw</button>
+      </form>
+    </div>
+    <p class="error" role="alert"></p>
+  </section>
+
+  <section class="panel sprites" id="v1" role="tabpanel" aria-labelledby="tab-v1">
+    <p>Draws short, looping pixel art scenes. Supporters get 5 a day.</p>
+    <div class="gate locked" hidden>
+      <p>v1 is for Supporters, $15 a month on Patreon.</p>
+      <div class="gate-actions"><a class="button" href="https://www.patreon.com/checkout/Theguywhosucks?rid=30401509" target="_blank" rel="noopener">Become a Supporter</a> <button type="button" class="link">I’m already one</button></div>
+    </div>
+    <div class="unlocked" hidden>
+      <div class="stage wide-stage" aria-live="polite"></div>
+      <form class="row">
+        <input name="prompt" aria-label="Prompt" placeholder="snow falling on a quiet village" maxlength="300" autocomplete="off" required>
+        <button class="button">Draw</button>
+      </form>
+    </div>
+    <p class="error" role="alert"></p>
+  </section>
+
+  <section class="panel" id="pedestrians" role="tabpanel" aria-labelledby="tab-pedestrians">
+    <p>Finds the people in a photo. It’s a small detector trained on 119 street photos, so it does best with people standing or walking outdoors. Pictures aren’t saved.</p>
+    <div class="photo" id="street"></div>
+    <div class="actions sources"><label class="button file">Choose a photo<input type="file" id="street-file" accept="image/*"></label> <button type="button" class="button quiet more">Demo or webcam</button></div>
+    <div class="actions camera" hidden><button type="button" class="button shoot">Take photo</button> <button type="button" class="button quiet stop">Stop</button></div>
+    <p class="result" id="people" aria-live="polite"></p>
+    <p class="error" role="alert"></p>
+  </section>
+
+  <section class="panel" id="coldet" role="tabpanel" aria-labelledby="tab-coldet">
+    <p>ColDet names the main color at the center of a picture. It’s an early model and often gets it wrong. Pictures aren’t saved.</p>
+    <div class="stage" id="picture"></div>
+    <div class="actions sources"><label class="button file">Choose a photo<input type="file" id="file" accept="image/*"></label> <button type="button" class="button quiet more">Demo or webcam</button></div>
+    <div class="actions camera" hidden><button type="button" class="button shoot">Take photo</button> <button type="button" class="button quiet stop">Stop</button></div>
+    <div id="colors" aria-live="polite"></div>
+    <p class="error" role="alert"></p>
+  </section>
+
+</div>
+</main>
+<script src="../assets/auth.js"></script>
+<script src="../assets/menu.js"></script>
+<script src="../assets/pictures.js"></script>
+<script src="../assets/playground.js"></script>
+<script src="../assets/cat.js"></script>
+</body>
+</html>

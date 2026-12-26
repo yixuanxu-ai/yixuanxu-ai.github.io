@@ -1,0 +1,10 @@
+__pycache__/
+.DS_Store
+server/patreon.json
+server/*.key
+server/*.token
+server/data/
+*.db*
+
+# The sign-in server runs on the Pi and is not part of the website.
+server/

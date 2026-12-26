@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A tensor engine in Rust, with no crates | Yixuan Xu</title>
+<meta name="description" content="vanilla-core trains and runs convolutional networks using only the standard library. Here is where it wins and where it loses.">
+<meta property="og:title" content="A tensor engine in Rust, with no crates | Yixuan Xu">
+<meta property="og:description" content="vanilla-core trains and runs convolutional networks using only the standard library. Here is where it wins and where it loses.">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body class="article">
+<header class="top"><a href="../../index.html" class="name">yixuan xu</a></header>
+
+<main>
+<h1>A tensor engine in Rust, with no crates</h1>
+<p class="lede">vanilla-core trains and runs convolutional networks using only the standard library. Here is where it wins and where it loses.</p>
+<img class="hero" src="thumbnail.svg" alt="" width="800" height="400">
+<p>vanilla-core is the engine underneath <a href="https://yixuanxu-ai.github.io/vanilla/">Vanilla</a>, my machine learning framework. It has tensors, autograd, layers and its own threading runtime. It doesn’t use BLAS, <span class="nowrap">C++</span>, the CUDA toolkit or any Rust crates.</p>
+<p>The speed comes from hand-written SIMD, hand-encoded AMX instructions on Apple chips, and GPU kernels that the engine writes itself in PTX.</p>
+
+<h2>Where it wins</h2>
+<p>On an Apple M2 with 4 threads, it was the fastest CPU engine on 20 of 26 workloads against PyTorch, ONNX Runtime and TensorFlow. That includes every whole-model inference and training run in the set.</p>
+<table>
+<thead><tr><th scope="col">Apple M2, 4 threads, ms</th><th scope="col">vanilla-core</th><th scope="col">Best other CPU engine</th></tr></thead>
+<tbody>
+<tr><td>ResNet-18 inference, batch 1</td><td>6.4</td><td>10.1</td></tr>
+<tr><td>ResNet-18 inference, batch 8</td><td>46.1</td><td>96.9</td></tr>
+<tr><td>ResNet-20 training, batch 64</td><td>100.5</td><td>111.5</td></tr>
+<tr><td>ResNet-18 training, batch 8</td><td>217.8</td><td>260.2</td></tr>
+</tbody>
+</table>
+
+<h2>Where it loses</h2>
+<ul>
+<li><strong>Max-pooling on the M2.</strong> It runs at 0.27x the speed of ONNX Runtime.</li>
+<li><strong>Inference on a Ryzen 5 4650U.</strong> Whole models run at 0.60 to 1.08x the speed of ONNX Runtime with 6 threads. The convolution code is tuned for AVX without FMA so far.</li>
+<li><strong>Larger batches on an NVIDIA T4.</strong> PyTorch with cuDNN is 2.2 to 3.6 times faster there, although vanilla-core is 4 times faster on ResNet-20 with a single image.</li>
+</ul>
+
+<h2>Checking the answers</h2>
+<p>A fast engine is no use if its gradients are off. Comparing two float32 programs only shows that they disagree, so I compare both vanilla-core and PyTorch with a float64 run of the same training step. That shows which one is closer to the exact answer.</p>
+<p>All 264 checks pass on each machine, and vanilla-core’s gradients are slightly closer than PyTorch’s on average.</p>
+
+<h2>Keeping the benchmarks fair</h2>
+<p>Laptops slow down as they heat up. The frameworks therefore take turns in interleaved rounds with a rotating order, so drift affects all of them, and I report the median. The raw results are in the repository.</p>
+<p><a href="https://github.com/yixuanxu-ai/vanilla-core">Code and benchmarks</a></p>
+</main>
+
+<section id="comments" data-post="tensor-engine-in-rust"></section>
+<script src="../../assets/auth.js"></script>
+<script src="../../assets/comments.js"></script>
+<script src="../../assets/cat.js"></script>
+</body>
+</html>
