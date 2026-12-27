@@ -62,7 +62,7 @@
   function showWriter() {
     if (!auth.get()) {
       writer.replaceChildren(el('p', {}, [
-        el('a', { href: '../../login/index.html?' + (location.pathname.includes('/blog/post/') ? 'made=' : 'post=') + post, textContent: 'Log in' }), ' to leave a comment.'
+        el('a', { href: '../../login/index.html?' + 'post=' + post, textContent: 'Log in' }), ' to leave a comment.'
       ]));
       return;
     }

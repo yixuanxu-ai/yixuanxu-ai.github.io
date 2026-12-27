@@ -72,8 +72,8 @@
       if (!prompt || draw.disabled) return;
       errorIn(model).textContent = '';
       draw.disabled = true;
-      stage.textContent = 'Drawing… this can take a minute or two.';
-      auth.call('/play/sprite', { model: model, prompt: prompt }, 190).then(function (data) {
+      stage.textContent = model === 'v1' ? 'Drawing… this takes about three minutes.' : 'Drawing… this can take a minute.';
+      auth.call('/play/sprite', { model: model, prompt: prompt }, 310).then(function (data) {
         stage.replaceChildren(el('img', { alt: prompt, src: 'data:image/' + (data.kind === 'gif' ? 'gif' : 'png') + ';base64,' + data.image }));
       }, function (problem) {
         stage.textContent = '';
@@ -81,11 +81,10 @@
         failed(model, problem);
       }).then(function () { draw.disabled = false; });
     });
-    var link = $(model).querySelector('.link');
-    if (link) link.addEventListener('click', function () {
-      errorIn(model).textContent = '';
+    var join = $(model).querySelector('.join');
+    if (join) join.addEventListener('click', function () {
       sessionStorage.setItem('portfolio-model', model);
-      auth.call('/patreon/start', {}).then(function (data) { location.href = data.url; }, function (problem) { failed(model, problem); });
+      supporterPopup('playground');
     });
   });
   function lock(on) {
@@ -226,12 +225,7 @@
   gate();
   if (tabs.indexOf(start) < 0) start = 'major';
   open(start);
-  var notes = {
-    no: 'That Patreon account isn’t a Supporter. If you’ve just joined, wait a minute and try again.',
-    taken: 'That Patreon account is already linked to someone else here.',
-    failed: 'Patreon didn’t confirm that. Try again.'
-  };
-  if (notes[answer]) errorIn(start).textContent = notes[answer];
+  if (auth.get() && (answer === 'yes' || patreonNotes[answer])) supporterPopup('playground', patreonNotes[answer], answer === 'yes');
 
   lock(true);
   if (auth.get()) auth.call('/models').then(function (models) {

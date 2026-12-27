@@ -25,6 +25,7 @@ var auth = {
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (!res.ok) throw { status: res.status, message: data.error || 'Something went wrong. Try again.' };
+        if (data.error) throw { status: data.status || 0, message: data.error };   // a problem partway through
         return data;
       });
     });

@@ -24,11 +24,28 @@
   function list() {
     return auth.call('/posts?drafts=1').then(function (data) {
       $('list').hidden = false;
+      $('posts').replaceChildren();
       if (!data.posts.length) $('posts').append(el('p', { className: 'hint', textContent: 'Nothing here yet.' }));
       data.posts.forEach(function (p) {
-        var row = el('a', { className: 'post-row', href: 'index.html?' + p.slug });
-        var picture = p.thumbnail ? el('img', { src: AUTH_URL + '/image?id=' + p.thumbnail, alt: '' }) : el('span', { className: 'no-picture' });
-        row.append(picture, el('b', { textContent: p.title }), el('span', { textContent: p.live ? 'Published' : 'Draft' }));
+        var row = el('div', { className: 'post-row' }), link = el('a', { href: 'index.html?' + p.slug }), text = el('span');
+        var state = !p.live ? (p.fixed ? 'Hidden' : 'Draft') : p.published * 1000 > Date.now() ? 'Goes live ' + formatWhen(p.published) : 'Live since ' + formatWhen(p.published);
+        text.append(el('b', { textContent: p.title }), el('small', { textContent: state }));
+        link.append(p.thumbnail ? el('img', { src: AUTH_URL + '/image?id=' + p.thumbnail, alt: '' }) : el('span', { className: 'no-picture' }), text);
+        function act(label, path, body, question) {
+          var b = el('button', { type: 'button', className: 'small', textContent: label });
+          b.setAttribute('aria-label', label + ' “' + p.title + '”');
+          b.addEventListener('click', function () {
+            if (question && !confirm(question)) return;
+            b.disabled = true;
+            $('list-error').textContent = '';
+            auth.call(path, body).then(list).catch(function (problem) { b.disabled = false; $('list-error').textContent = problem.message; });
+          });
+          row.append(b);
+        }
+        row.append(link);
+        if (p.live) act('Hide', '/posts/show', { slug: p.slug, live: false });
+        else if (p.fixed) act('Show', '/posts/show', { slug: p.slug, live: true });
+        act('Delete', '/posts/delete', { slug: p.slug }, 'Delete “' + p.title + '” and its comments for good?');
         $('posts').append(row);
       });
     });
@@ -37,10 +54,13 @@
   function build() {
     var saved = { title: '', summary: '', body: '', thumbnail: '', art: '', live: false, published: null };
     return (slug ? auth.call('/post?slug=' + slug) : Promise.resolve(saved)).then(function (post) {
-      var thumbnail = post.thumbnail, live = post.live, wasPublished = !!post.published, busy = false;
+      var thumbnail = post.thumbnail, live = post.live, busy = false;
       var key = function () { return 'portfolio-draft-' + (slug || 'new'); };
       var box = $('content');
       var maker = pictureMaker($('thumbnail'), { w: 40, h: 20, scale: 20, changed: keep });
+
+      var when = whenPicker($('when'), 'Goes live', function () { keep(); show(); });
+      when.set(post.published);
 
       $('post-title').value = post.title;
       $('summary').value = post.summary;
@@ -54,13 +74,14 @@
           $('post-title').value = left.title;
           $('summary').value = left.summary;
           box.value = left.body;
+          if (left.date !== undefined) when.set(left.date);
           if (left.maker) maker.restore(left.maker);
           $('restored').hidden = false;
         }
       } catch (e) { localStorage.removeItem(key()); }
       function keep() {
         $('status').textContent = '';
-        var all = { title: $('post-title').value, summary: $('summary').value, body: box.value, maker: maker && maker.isDirty() ? maker.state() : null };
+        var all = { title: $('post-title').value, summary: $('summary').value, body: box.value, date: when.value(), maker: maker && maker.isDirty() ? maker.state() : null };
         try { localStorage.setItem(key(), JSON.stringify(all)); } catch (e) { /* storage is full: carry on without it */ }
       }
       ['post-title', 'summary', 'content'].forEach(function (id) { $(id).addEventListener('input', keep); });
@@ -68,10 +89,11 @@
 
       function show() {
         $('heading').textContent = slug ? 'Edit post' : 'New post';
-        $('publish').textContent = live ? 'Update' : 'Publish';
-        $('save').textContent = live ? 'Unpublish' : 'Save draft';
+        var later = when.value() * 1000 > Date.now();
+        $('publish').textContent = live ? 'Update' : later ? 'Schedule' : 'Publish';
+        $('save').textContent = live ? 'Hide post' : 'Save draft';
         $('view').hidden = $('delete').hidden = !slug;
-        $('view').textContent = live ? 'View post' : 'View draft';
+        $('view').textContent = 'View post';
         $('view').href = '../blog/post/index.html?' + slug;
       }
       show();
@@ -90,10 +112,12 @@
         var picture = maker.isDirty() ? maker.result() : null, art = post.art;
         if (picture) art = picture.art;
         (picture ? auth.call('/images', { image: picture.image }, 60) : Promise.resolve({ id: thumbnail })).then(function (image) {
-          return auth.call('/posts/save', { slug: slug, title: $('post-title').value, summary: $('summary').value, body: box.value, thumbnail: image.id, art: art, live: publish }, 40).then(function (data) {
+          return auth.call('/posts/save', { slug: slug, title: $('post-title').value, summary: $('summary').value, body: box.value, thumbnail: image.id, art: art, live: publish, date: when.value() }, 40).then(function (data) {
             localStorage.removeItem(key());
-            var text = publish ? (live ? 'Updated.' : 'Published. It’s on your homepage now.') : live ? 'Unpublished. It’s a draft again.' : 'Draft saved.';
-            slug = data.slug; thumbnail = image.id; post.art = art; live = publish; wasPublished = wasPublished || publish;
+            if (publish && when.value() === null) when.set(Math.floor(Date.now() / 1000));
+            var later = when.value() * 1000 > Date.now();
+            var text = !publish ? (live ? 'Hidden. Only you can see it now.' : 'Draft saved.') : later ? 'Scheduled for ' + formatWhen(when.value()) + '.' : live ? 'Updated.' : 'Published. It’s on your homepage now.';
+            slug = data.slug; thumbnail = image.id; post.art = art; live = publish;
             maker.saved();
             $('restored').hidden = true;
             history.replaceState(null, '', location.pathname + '?' + slug);

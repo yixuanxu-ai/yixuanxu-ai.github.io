@@ -18,33 +18,17 @@
   <nav><a href="about/index.html">About</a> <a href="https://github.com/yixuanxu-ai">GitHub</a> <a href="playground/index.html">Playground</a> <a href="login/index.html" id="account">Log in</a></nav>
 </header>
 
-<!-- Posts written at write/ are added in front of these. -->
-<main class="cards" aria-label="Blog">
-  <a class="card" href="blog/small-chat-model/index.html">
-    <img src="blog/small-chat-model/thumbnail.svg" alt="" width="800" height="400">
-    <h2>A chat model in 13 megabytes</h2>
-    <p>Major has 43 million parameters stored at 2 bits each. It can hold a short conversation, and it knows almost nothing.</p>
-    <span class="arrow" aria-hidden="true">&gt;</span>
-  </a>
-  <a class="card" href="blog/training-data-mistakes/index.html">
-    <img src="blog/training-data-mistakes/thumbnail.svg" alt="" width="800" height="400">
-    <h2>What bad training data taught my model</h2>
-    <p>“uh im good,” said the user. “Nice name, Isabel!” said the model.</p>
-    <span class="arrow" aria-hidden="true">&gt;</span>
-  </a>
-  <a class="card" href="blog/tensor-engine-in-rust/index.html">
-    <img src="blog/tensor-engine-in-rust/thumbnail.svg" alt="" width="800" height="400">
-    <h2>A tensor engine in Rust, with no crates</h2>
-    <p>vanilla-core trains and runs convolutional networks using only the standard library. Here is where it wins and where it loses.</p>
-    <span class="arrow" aria-hidden="true">&gt;</span>
-  </a>
-  <a class="card" href="blog/shrinking-a-detector/index.html">
-    <img src="blog/shrinking-a-detector/thumbnail.svg" alt="" width="800" height="400">
-    <h2>Shrinking a detector to 0.73 MB</h2>
-    <p>Rounding a pedestrian detector to 4 bits broke it. Training it for 4 bits mostly didn’t.</p>
-    <span class="arrow" aria-hidden="true">&gt;</span>
-  </a>
+<main class="feed" id="feed" aria-label="Blog">
+  <div class="cards" id="cards" aria-busy="true">
+    <div class="card is-loading"></div><div class="card is-loading"></div><div class="card is-loading"></div><div class="card is-loading"></div>
+  </div>
+  <div class="rail" id="rail" hidden>
+    <button type="button" id="up" aria-label="Newer posts"></button>
+    <div class="track" aria-hidden="true"><i id="thumb"></i></div>
+    <button type="button" id="down" aria-label="Older posts"></button>
+  </div>
 </main>
+<noscript>Turn on JavaScript to see the posts.</noscript>
 <script src="assets/auth.js"></script>
 <script src="assets/posts.js"></script>
 <script src="assets/cat.js"></script>

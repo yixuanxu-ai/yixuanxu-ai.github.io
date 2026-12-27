@@ -17,13 +17,19 @@
     $('hero').hidden = !post.thumbnail;
     $('content').replaceChildren.apply($('content'), markdown(post.body));
     $('title').hidden = $('lede').hidden = false;
+    var date = new Date((post.published || 0) * 1000), waiting = post.live && date > new Date();
+    if (post.published) {
+      $('date').hidden = false;
+      $('date').textContent = date.toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
     var session = auth.get();
     if (session && session.owner) {
       $('edit').hidden = false;
       $('edit-link').href = '../../write/index.html?' + slug;
-      $('draft').hidden = post.live;
+      $('draft').hidden = post.live && !waiting;
+      if (waiting) $('draft').textContent = 'Only you can see this until it goes live. ';
     }
-    if (!post.live) return;
+    if (!post.live || waiting) return;
     $('comments').dataset.post = slug;
     $('comments').hidden = false;
     document.body.append(Object.assign(document.createElement('script'), { src: '../../assets/comments.js' }));

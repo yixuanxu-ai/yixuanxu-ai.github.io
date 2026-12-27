@@ -34,6 +34,31 @@
     $('notice').textContent = problem.message;
   });
 
+  // Patreon: link it, check it again, or unlink it.
+  function patreon() {
+    return auth.call('/patreon', null, 40).then(function (p) {
+      $('patreon-section').hidden = false;
+      $('patreon-state').textContent = p.linked && p.supporter ? 'Linked. You’re a Supporter, so m1+ and v1 are unlocked.' :
+        p.linked ? 'Linked, but this Patreon account isn’t a Supporter right now.' :
+        p.supporter ? 'You own this site, so m1+ and v1 are already unlocked.' : 'Not linked. Supporters can use m1+ and v1 in the playground.';
+      $('join').hidden = p.supporter;
+      $('relink').hidden = !p.linked || p.supporter;
+      $('unlink').hidden = !p.linked;
+    }, function () {});
+  }
+  patreon();
+  $('join').addEventListener('click', function () { supporterPopup('settings'); });
+  $('relink').addEventListener('click', function () {
+    $('patreon-error').textContent = '';
+    linkPatreon('settings').catch(function (problem) { $('patreon-error').textContent = problem.message; });
+  });
+  $('unlink').addEventListener('click', function () { send('patreon', '/patreon/unlink', {}, 'Unlinked.').then(patreon, function () {}); });
+  var answer = new URLSearchParams(location.search).get('patreon');
+  if (answer) {
+    history.replaceState(null, '', location.pathname);
+    if (answer === 'yes' || patreonNotes[answer]) supporterPopup('settings', patreonNotes[answer], answer === 'yes');
+  }
+
   $('save-avatar').addEventListener('click', function () {
     var picture = maker.isDirty() && maker.result();
     if (!picture) { $('avatar-status').textContent = 'Draw or choose a picture first.'; return; }

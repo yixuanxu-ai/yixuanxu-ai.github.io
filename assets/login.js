@@ -24,13 +24,12 @@
 
   // After logging in, go back to the post or the playground, wherever they came from.
   var post = new URLSearchParams(location.search).get('post');
-  var next = /^[a-z0-9-]+$/.test(post || '') ? '../blog/' + post + '/index.html#comments' : '../index.html';
+  var next = /^[a-z0-9-]+$/.test(post || '') ? '../blog/post/index.html?' + post + '#comments' : '../index.html';
   var place = new URLSearchParams(location.search).get('playground');
   var toPlayground = place !== null;
   if (toPlayground) next = place === 'vanilla' ? '../playground/vanilla/index.html' : '../playground/index.html#' + place.replace(/[^a-z0-9]/g, '');
-  var params = new URLSearchParams(location.search), to = params.get('to'), made = params.get('made');
+  var params = new URLSearchParams(location.search), to = params.get('to');
   if (to === 'settings' || to === 'write') next = '../' + to + '/index.html';
-  if (/^[a-z0-9-]+$/.test(made || '')) next = '../blog/post/index.html?' + made + '#comments';
   $('continue').href = next;
   $('continue').textContent = toPlayground ? 'Go to the playground' : to ? 'Continue' : next === '../index.html' ? 'Go to the blog' : 'Back to the post';
 

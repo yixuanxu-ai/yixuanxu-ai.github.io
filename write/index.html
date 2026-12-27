@@ -16,6 +16,7 @@
 
 <div id="list" hidden>
   <div class="heading"><h1>Your posts</h1><a class="button" href="index.html?new">New post</a></div>
+  <p class="error" id="list-error" role="alert"></p>
   <div id="posts"></div>
 </div>
 
@@ -27,6 +28,10 @@
   <input id="post-title" maxlength="120" autocomplete="off">
   <label for="summary">Summary, shown on the card</label>
   <input id="summary" maxlength="300" autocomplete="off">
+
+  <p class="label">Goes live</p>
+  <div id="when"></div>
+  <p class="hint">Pick a time in the future to schedule it. Posts are ordered by this date.</p>
 
   <h2>Thumbnail</h2>
   <div id="thumbnail"></div>
@@ -52,6 +57,7 @@
 <script src="../assets/auth.js"></script>
 <script src="../assets/pictures.js"></script>
 <script src="../assets/markdown.js"></script>
+<script src="../assets/when.js"></script>
 <script src="../assets/write.js"></script>
 <script src="../assets/cat.js"></script>
 </body>
