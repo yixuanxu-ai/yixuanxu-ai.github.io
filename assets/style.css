@@ -384,6 +384,11 @@ label.small { margin: 0; }
 .icon:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 .icon:first-child:focus-visible::after { transform: none; }
 @media (hover: hover) { .icon:hover::after { opacity: 1; transform: translate(-50%, 0); } .icon:first-child:hover::after { transform: none; } }
+.icon.menu-button::after { width: auto; height: auto; margin: 0; border: 0; }
+.icon.menu-button[aria-expanded=true]::after { opacity: 0; }
+.icon.menu-button::before { content: ''; position: absolute; right: 4px; bottom: 4px; border: 3px solid; border-color: transparent currentColor currentColor transparent; }
+.menu-list button:has(svg) { display: flex; align-items: center; gap: 0.6rem; }
+.menu-list button svg { flex: none; width: 1.25rem; height: 1.25rem; }
 .pixel-tools, .swatches { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
 .pixels, .frame { position: relative; width: 100%; margin-top: 1rem; overflow: hidden; border-radius: 12px; background: #f4f4f4; }
 .settings .pixels, .settings .frame { max-width: 20rem; }

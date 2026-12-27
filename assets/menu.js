@@ -41,6 +41,7 @@
         row.type = 'button';
         row.tabIndex = -1;
         row.textContent = item.label;
+        if (item.icon) row.prepend(item.icon);
         row.setAttribute('role', role === 'listbox' ? 'option' : 'menuitem');
         if (role === 'listbox') row.setAttribute('aria-selected', !!item.selected);
         row.addEventListener('click', function () { close(true); pick(item.value); });
