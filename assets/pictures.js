@@ -68,6 +68,8 @@
     Eraser: ['............', '.......KK...', '......KppK..', '.....KppppK.', '....KppppppK', '...KwKppppK.', '..KwwwKppK..', '.KwwwwwKK...', '.KwwwwK.....', '..KwwK......', '...KKKKKKKK.', '............'],
     Fill: ['............', '...KKKK.....', '..K....K....', '.KKKKKKKK...', '.KbbbbbbKK..', '.KwbbwbwK.b.', '.KwwbwwwK.b.', '.KwwwwwwK.b.', '..KwwwwK..b.', '..KwwwwK....', '...KKKK.....', '............'],
     'Pick a color': ['.........KK.', '........KKKK', '......K.KKKK', '.......KKKK.', '......KwKK..', '.....KwwK.K.', '....KbwK....', '...KbbK.....', '..KbbK......', '.KKKK.......', '.KK.........', '............'],
+    Lasso: ['...KKKKKK...', '.KK......KK.', 'K..........K', 'K..........K', 'K..........K', '.KK......KK.', '..KKKKKKK...', '..K.K.......', '..KK........', '...K........', '....K.......', '....KK......'],
+    Move: ['.....KK.....', '....KKKK....', '.....KK.....', '.....KK.....', '.K...KK...K.', 'KKKKKKKKKKKK', 'KKKKKKKKKKKK', '.K...KK...K.', '.....KK.....', '.....KK.....', '....KKKK....', '.....KK.....'],
     Undo: ['............', '...K........', '..KK........', '.KKKKKKK....', 'KKKKKKKKK...', '.KKKKKKKKK..', '..KK...KKK..', '...K....KK..', '........KK..', '.......KKK..', '....KKKKK...', '....KKKK....'],
     Clear: ['....KKKK....', '.KKKKKKKKKK.', '............', '..KKKKKKKK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KKKKKKKK..', '............']
   };
@@ -136,12 +138,18 @@
   window.pixelEditor = function (root, w, h, changed) {
     var cells, bg, color = PALETTE[0], tool = 'Pencil', past = [], future = [], cursor = [0, 0], last = null;
     var shape = 'Rectangle', stroke = null, base = null, anchor = null;   // base: the pixels under a shape being drawn
+    // picked: the selection. Its pixels float above `under` until it's dropped, so moving it again uncovers what was there.
+    var loop = null, picked = null, grab = null;
     var canvas = el('canvas', { width: w, height: h, tabIndex: 0 }), ctx = canvas.getContext('2d');
     var board = el('div', { className: 'pixels' }), mark = el('i', { hidden: true });
     canvas.setAttribute('role', 'application');
-    canvas.setAttribute('aria-label', 'Pixel canvas, ' + w + ' by ' + h + '. Move with the arrow keys and paint with Space. For shapes, press Space at both ends.');
+    canvas.setAttribute('aria-label', 'Pixel canvas, ' + w + ' by ' + h + '. Move with the arrow keys and paint with Space. For shapes and the lasso, press Space at both ends.');
     board.style.cssText = '--w:' + w + ';--h:' + h;
-    board.append(canvas, el('div', { className: 'pixels-grid' }), mark);
+    var ants = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ants.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    ants.setAttribute('aria-hidden', 'true');
+    ants.innerHTML = '<path/><path/>';
+    board.append(canvas, el('div', { className: 'pixels-grid' }), ants, mark);
 
     function blank() { cells = Array(w * h).fill(''); bg = '#cfe5d6'; }
     function paint() {
@@ -158,15 +166,20 @@
       try {
         var a = JSON.parse(text);
         if (a.w !== w || a.h !== h || !COLOR.test(a.bg) || a.cells.length !== w * h || !a.cells.every(function (c) { return c === '' || COLOR.test(c); })) return false;
+        drop();
         cells = a.cells; bg = a.bg;
         return true;
       } catch (e) { return false; }
     }
+    function commit(before) {
+      if (snap() !== before) { past.push(before); if (past.length > 100) past.shift(); future = []; changed(); }
+    }
     function edit(change) {
       cancel();
+      drop();
       var before = snap();
       change();
-      if (snap() !== before) { past.push(before); if (past.length > 100) past.shift(); future = []; changed(); }
+      commit(before);
       paint();
     }
     function step(from, to) {
@@ -209,7 +222,84 @@
       });
       paint();
     }
-    function cancel() {   // drops a shape that isn't finished
+    function outline(list) {   // draws a line around these pixels
+      var has = {}, d = '';
+      list.forEach(function (p) { has[p[0] + ',' + p[1]] = true; });
+      list.forEach(function (p) {
+        var x = p[0], y = p[1];
+        if (!has[x + ',' + (y - 1)]) d += 'M' + x + ' ' + y + 'h1';
+        if (!has[x + ',' + (y + 1)]) d += 'M' + x + ' ' + (y + 1) + 'h1';
+        if (!has[(x - 1) + ',' + y]) d += 'M' + x + ' ' + y + 'v1';
+        if (!has[(x + 1) + ',' + y]) d += 'M' + (x + 1) + ' ' + y + 'v1';
+      });
+      ants.querySelectorAll('path').forEach(function (p) { p.setAttribute('d', d); });
+    }
+    function trace() {   // every pixel the lasso has passed over
+      var seen = {}, out = [];
+      loop.forEach(function (p, i) {
+        shapePixels('Line', loop[Math.max(0, i - 1)], p).forEach(function (q) {
+          if (!seen[q]) { seen[q] = true; out.push(q); }
+        });
+      });
+      return out;
+    }
+    function showPicked() {
+      var part = !!picked && !picked.all, name = part ? 'Clear selection' : 'Clear';
+      outline(part ? picked.items.map(function (p) { return [p[0] + picked.dx, p[1] + picked.dy]; }) : []);
+      clear.dataset.tip = name;
+      clear.setAttribute('aria-label', name);
+    }
+    function pick(list, all) {
+      var under = cells.slice();
+      picked = { all: all, dx: 0, dy: 0, under: under, items: list.map(function (p) {
+        var i = p[1] * w + p[0], c = cells[i];
+        under[i] = '';
+        return [p[0], p[1], c];
+      }) };
+      showPicked();
+    }
+    function drop() { if (picked) { picked = null; showPicked(); } }
+    function closeLoop() {   // joins the ends and selects everything inside
+      var path = loop, list = [];
+      loop.push(loop[0]);
+      var on = {};
+      trace().forEach(function (p) { on[p] = true; });
+      loop = null;
+      if (Object.keys(on).length > 1) for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var inside = false;
+        for (var i = 1; i < path.length; i++) {
+          var a = path[i - 1], b = path[i];
+          if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        }
+        if (inside || on[[x, y]]) list.push([x, y]);
+      }
+      if (list.length) pick(list); else outline([]);
+    }
+    function moveTo(dx, dy) {
+      picked.dx = dx; picked.dy = dy;
+      cells = picked.under.slice();
+      picked.items.forEach(function (p) {
+        var x = p[0] + dx, y = p[1] + dy;
+        if (p[2] && x >= 0 && y >= 0 && x < w && y < h) cells[y * w + x] = p[2];
+      });
+      showPicked();
+      paint();
+    }
+    function pickAll() { pick(cells.map(function (c, i) { return [i % w, Math.floor(i / w)]; }), true); }
+    function isPicked(at) {
+      return !!picked && picked.items.some(function (p) { return p[0] + picked.dx === at[0] && p[1] + picked.dy === at[1]; });
+    }
+    function erasePicked() {
+      cancel();
+      var before = snap();
+      cells = picked.under;
+      drop();
+      commit(before);
+      paint();
+    }
+    function cancel() {   // drops a shape, lasso or move that isn't finished
+      if (loop) { loop = null; outline([]); }
+      if (grab) { moveTo(grab.dx, grab.dy); grab = stroke = null; }
       if (!base) return;
       cells = base;
       stroke = base = anchor = null;
@@ -225,23 +315,34 @@
       cancel();
       canvas.setPointerCapture(e.pointerId);
       if (tool === 'Shapes') { startShape(where(e)); return; }
+      if (tool === 'Move' || (tool === 'Lasso' && isPicked(where(e)))) {
+        if (!picked) pickAll();
+        stroke = snap();
+        grab = { at: where(e), dx: picked.dx, dy: picked.dy };
+        return;
+      }
+      if (tool === 'Lasso') { drop(); loop = [where(e)]; outline(loop); return; }
       stroke = snap();
       last = where(e);
       use(last[0], last[1]);
       paint();
     });
     canvas.addEventListener('pointermove', function (e) {
-      if (!stroke || tool === 'Fill') return;
       var to = where(e);
+      if (loop) { if (e.buttons) { loop.push(to); outline(trace()); } return; }
+      if (tool === 'Lasso' && !grab) canvas.style.cursor = isPicked(to) ? 'move' : '';
+      if (!stroke || tool === 'Fill') return;
+      if (grab) { if (e.buttons) moveTo(grab.dx + to[0] - grab.at[0], grab.dy + to[1] - grab.at[1]); return; }
       if (base) { if (e.buttons) stretch(to, e.shiftKey); return; }
       line(last, to);
       last = to;
       paint();
     });
     function finish() {
+      if (loop) closeLoop();
       if (!stroke) return;
-      if (stroke !== snap()) { past.push(stroke); if (past.length > 100) past.shift(); future = []; changed(); }
-      stroke = base = anchor = null;
+      commit(stroke);
+      stroke = base = anchor = grab = null;
       if (tool === 'Pick a color') setTool('Pencil');
       paint();
     }
@@ -250,13 +351,28 @@
     canvas.addEventListener('keydown', function (e) {
       var move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) step(future, past); else step(past, future); return; }
+      if (move && tool === 'Move') {
+        e.preventDefault();
+        cancel();
+        if (!picked) pickAll();
+        var before = snap();
+        moveTo(picked.dx + move[0], picked.dy + move[1]);
+        commit(before);
+        paint();
+        return;
+      }
       if (move) cursor = [Math.min(w - 1, Math.max(0, cursor[0] + move[0])), Math.min(h - 1, Math.max(0, cursor[1] + move[1]))];
-      else if (e.key === 'Escape' && base) cancel();
+      else if (e.key === 'Escape' && (base || loop || grab)) cancel();
+      else if (e.key === 'Escape' && picked) drop();
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && picked && !picked.all) erasePicked();
+      else if ((e.key === ' ' || e.key === 'Enter') && tool === 'Lasso') { if (loop) closeLoop(); else { drop(); loop = [cursor]; outline(loop); } }
+      else if ((e.key === ' ' || e.key === 'Enter') && tool === 'Move') { e.preventDefault(); return; }
       else if ((e.key === ' ' || e.key === 'Enter') && tool === 'Shapes') { if (base) finish(); else startShape(cursor); }
       else if (e.key === ' ' || e.key === 'Enter') edit(function () { use(cursor[0], cursor[1]); });
       else return;
       e.preventDefault();
       if (move && base) stretch(cursor, e.shiftKey);
+      if (move && loop) { loop.push(cursor); outline(trace()); }
       mark.hidden = false;
       mark.style.left = cursor[0] / w * 100 + '%';
       mark.style.top = cursor[1] / h * 100 + '%';
@@ -266,15 +382,18 @@
     var tools = el('div', { className: 'pixel-tools' }), colors = el('div', { className: 'swatches' });
     function setTool(name) {
       cancel();
+      if (name !== 'Move' && (name !== 'Lasso' || (picked && picked.all))) drop();
       tool = name;
+      canvas.style.cursor = name === 'Move' ? 'move' : '';
       tools.querySelectorAll('[aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tool === name); });
     }
-    ['Pencil', 'Eraser', 'Fill', 'Pick a color'].forEach(function (name) {
+    function addTool(name) {
       var b = iconButton(name, function () { setTool(name); });
       b.dataset.tool = name;
       b.setAttribute('aria-pressed', name === tool);
       tools.append(b);
-    });
+    }
+    ['Pencil', 'Eraser', 'Fill', 'Pick a color'].forEach(addTool);
     var shapes = iconButton(shape, function () {});
     shapes.dataset.tool = shapes.dataset.tip = 'Shapes';
     shapes.setAttribute('aria-label', 'Shapes');
@@ -288,9 +407,13 @@
       shapes.setAttribute('aria-label', 'Shapes: ' + s);
       setTool('Shapes');
     }, 'listbox');
+    ['Lasso', 'Move'].forEach(addTool);
     var undo = iconButton('Undo', function () { step(past, future); });
     var redo = iconButton('Redo', function () { step(future, past); });
-    tools.append(undo, redo, iconButton('Clear', function () { edit(function () { cells.fill(''); }); }));
+    var clear = iconButton('Clear', function () {
+      if (picked && !picked.all) erasePicked(); else edit(function () { cells.fill(''); });
+    });
+    tools.append(undo, redo, clear);
 
     function setColor(c) {
       color = c;
