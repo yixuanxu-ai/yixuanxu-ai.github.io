@@ -74,7 +74,7 @@
   ICONS.Redo = ICONS.Undo.map(function (r) { return r.split('').reverse().join(''); });
 
   // The pixels of a shape dragged from a to b.
-  var SHAPES = ['Line', 'Rectangle', 'Filled rectangle', 'Circle', 'Filled circle'];
+  var SHAPES = ['Line', 'Rectangle', 'Filled rectangle', 'Circle', 'Filled circle', 'Triangle', 'Filled triangle'];
   function shapePixels(shape, a, b) {
     var out = [], x, y, i;
     if (shape === 'Line') {
@@ -86,8 +86,13 @@
     var rx = (x1 - x0 + 1) / 2, ry = (y1 - y0 + 1) / 2, edge = rx === 1.5 && ry === 1.5 ? 0.8 : 1;
     function inside(x, y) {
       if (x < x0 || x > x1 || y < y0 || y > y1) return false;
-      if (shape.indexOf('ircle') < 0) return true;
-      var dx = Math.abs(x - (x0 + x1) / 2), dy = Math.abs(y - (y0 + y1) / 2);
+      if (shape.indexOf('ectangle') > 0) return true;
+      var dx = Math.abs(x - (x0 + x1) / 2);
+      if (shape.indexOf('riangle') > 0) {   // the tip is where the drag began, so dragging up points it down
+        var down = b[1] < a[1] ? y1 - y : y - y0;
+        return y0 === y1 || dx <= Math.max(0.5, (x1 - x0) / 2 * down / (y1 - y0));
+      }
+      var dy = Math.abs(y - (y0 + y1) / 2);
       return dx <= 0.5 || dy <= 0.5 || dx * dx / rx / rx + dy * dy / ry / ry <= edge;
     }
     var filled = shape.indexOf('Filled') === 0;
