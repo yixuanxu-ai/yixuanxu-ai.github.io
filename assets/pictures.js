@@ -61,6 +61,38 @@
     '#e0503a', '#f2912d', '#ffd23f', '#65c478', '#1a7f4b', '#4a90e2', '#8a5cd6', '#e58a9a'];
   var COLOR = /^#[0-9a-f]{6}$/;
 
+  // The editor's tool icons, one character per pixel. K takes the button's text color.
+  var INKS = { K: 'currentColor', w: '#fff1d6', y: '#ffd23f', r: '#e0503a', p: '#e58a9a', b: '#4a90e2', g: '#c4c4c4' };
+  var ICONS = {
+    Pencil: ['.........KK.', '........KrrK', '.......KyKrK', '......KyyyK.', '.....KyyyK..', '....KyyyK...', '...KyyyK....', '..KyyyK.....', '.KwyyK......', '.KwwK.......', '.KKK........', '............'],
+    Eraser: ['............', '.......KK...', '......KppK..', '.....KppppK.', '....KppppppK', '...KwKppppK.', '..KwwwKppK..', '.KwwwwwKK...', '.KwwwwK.....', '..KwwK......', '...KKKKKKKK.', '............'],
+    Fill: ['............', '...KKKK.....', '..K....K....', '.KKKKKKKK...', '.KbbbbbbKK..', '.KwbbwbwK.b.', '.KwwbwwwK.b.', '.KwwwwwwK.b.', '..KwwwwK..b.', '..KwwwwK....', '...KKKK.....', '............'],
+    'Pick a color': ['.........KK.', '........KKKK', '......K.KKKK', '.......KKKK.', '......KwKK..', '.....KwwK.K.', '....KbwK....', '...KbbK.....', '..KbbK......', '.KKKK.......', '.KK.........', '............'],
+    Undo: ['............', '...K........', '..KK........', '.KKKKKKK....', 'KKKKKKKKK...', '.KKKKKKKKK..', '..KK...KKK..', '...K....KK..', '........KK..', '.......KKK..', '....KKKKK...', '....KKKK....'],
+    Clear: ['....KKKK....', '.KKKKKKKKKK.', '............', '..KKKKKKKK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KgKggKgK..', '..KKKKKKKK..', '............']
+  };
+  ICONS.Redo = ICONS.Undo.map(function (r) { return r.split('').reverse().join(''); });
+  function iconButton(name, click) {
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), b = button('', click);
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    ICONS[name].forEach(function (row, y) {
+      row.split('').forEach(function (c, x) {
+        if (c === '.') return;
+        var r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 1); r.setAttribute('height', 1);
+        r.setAttribute('fill', INKS[c]);
+        svg.append(r);
+      });
+    });
+    b.classList.add('icon');
+    b.setAttribute('aria-label', name);
+    b.dataset.tip = name;
+    b.append(svg);
+    return b;
+  }
+
   // A pixel art editor. Empty pixels show the background color.
   window.pixelEditor = function (root, w, h, changed) {
     var cells, bg, color = PALETTE[0], tool = 'Pencil', past = [], future = [], cursor = [0, 0], last = null;
@@ -106,7 +138,7 @@
     function use(x, y) {
       var at = y * w + x, value = tool === 'Eraser' ? '' : color;
       if (x < 0 || y < 0 || x >= w || y >= h) return;
-      if (tool === 'Pick') { setColor(cells[at] || bg); return; }
+      if (tool === 'Pick a color') { setColor(cells[at] || bg); return; }
       if (tool !== 'Fill') { cells[at] = value; return; }
       var old = cells[at], todo = [at];
       if (old === value) return;
@@ -149,7 +181,7 @@
       if (!stroke) return;
       if (stroke !== snap()) { past.push(stroke); if (past.length > 100) past.shift(); future = []; changed(); }
       stroke = null;
-      if (tool === 'Pick') setTool('Pencil');
+      if (tool === 'Pick a color') setTool('Pencil');
       paint();
     }
     canvas.addEventListener('pointerup', finish);
@@ -170,17 +202,16 @@
     var tools = el('div', { className: 'pixel-tools' }), colors = el('div', { className: 'swatches' });
     function setTool(name) {
       tool = name;
-      tools.querySelectorAll('[aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === name); });
+      tools.querySelectorAll('[aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tip === name); });
     }
-    ['Pencil', 'Eraser', 'Fill', 'Pick'].forEach(function (name) {
-      var b = button(name, function () { setTool(name); });
+    ['Pencil', 'Eraser', 'Fill', 'Pick a color'].forEach(function (name) {
+      var b = iconButton(name, function () { setTool(name); });
       b.setAttribute('aria-pressed', name === tool);
-      if (name === 'Pick') b.title = 'Pick a color from the drawing';
       tools.append(b);
     });
-    var undo = button('Undo', function () { step(past, future); });
-    var redo = button('Redo', function () { step(future, past); });
-    tools.append(undo, redo, button('Clear', function () { edit(function () { cells.fill(''); }); }));
+    var undo = iconButton('Undo', function () { step(past, future); });
+    var redo = iconButton('Redo', function () { step(future, past); });
+    tools.append(undo, redo, iconButton('Clear', function () { edit(function () { cells.fill(''); }); }));
 
     function setColor(c) {
       color = c;

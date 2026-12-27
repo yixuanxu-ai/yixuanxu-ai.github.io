@@ -155,3 +155,16 @@
     localStorage.setItem('portfolio-posts-2', now);
   }, function () { if (!saved) say('Posts can’t be loaded right now. Try again in a moment.'); });
 })();
+
+// A dot next to Status: green when everything works, red when something is down.
+(function () {
+  var link = document.getElementById('status'), dot = document.createElement('i');
+  function mark(up) {
+    dot.className = 'dot ' + (up ? 'is-up' : 'is-down');
+    link.setAttribute('aria-label', up ? 'Status: everything is working' : 'Status: something is down');
+    link.append(dot);
+  }
+  auth.call('/status').then(function (data) {
+    mark(Object.values(data.services).every(Boolean));
+  }, function () { mark(false); });
+})();
