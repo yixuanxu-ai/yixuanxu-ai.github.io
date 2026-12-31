@@ -1,0 +1,58 @@
+{
+ "latest": "0.1.0",
+ "name": "conv-blocks",
+ "publisher": "yixuanxu-ai",
+ "versions": {
+  "0.1.0": {
+   "author": "Yixuan Xu",
+   "blocks": [
+    {
+     "doc": "A convolution, batch normalisation and SiLU: the unit everything else is made of.\n\nConvBlock(3, 16, stride=2) halves the picture and makes 16 channels.",
+     "file": "blocks.py",
+     "name": "ConvBlock",
+     "signature": "ConvBlock(in_ch, out_ch, kernel_size=3, stride=1)"
+    },
+    {
+     "doc": "Two ConvBlocks with the input added back (a residual). Keeps the shape.",
+     "file": "blocks.py",
+     "name": "Bottleneck",
+     "signature": "Bottleneck(ch, shortcut=True)"
+    },
+    {
+     "doc": "Cross Stage Partial block (CSPNet, arXiv:1911.11929): half the channels go through `n` Bottlenecks,\nhalf go around them, and the two are joined. Cheaper than Bottlenecks on all the channels.",
+     "file": "blocks.py",
+     "name": "CSPBlock",
+     "signature": "CSPBlock(in_ch, out_ch, n=1)"
+    },
+    {
+     "doc": "Spatial pyramid pooling, fast: three 5x5 max-pools in a row, joined, so the next layer sees\nsmall, medium and large surroundings at once. Keeps the size; usually the last block of a backbone.",
+     "file": "blocks.py",
+     "name": "SPPF",
+     "signature": "SPPF(in_ch, out_ch, k=5)"
+    }
+   ],
+   "description": "ConvBlock, Bottleneck, CSPBlock and SPPF, the building blocks of small YOLO-style detectors.",
+   "file": "files/yixuanxu-ai/conv-blocks/conv-blocks-0.1.0.sop",
+   "issue": 2,
+   "keywords": [
+    "conv",
+    "csp",
+    "sppf",
+    "detection"
+   ],
+   "license": "AGPL-3.0-or-later",
+   "name": "conv-blocks",
+   "readme": true,
+   "repo": "https://github.com/yixuanxu-ai/scoop/tree/main/examples/conv-blocks",
+   "sha256": "f381d27e0981fd0afee7576fc9292971b327480c2d11acfacf19f951e951ec09",
+   "size": 2809,
+   "source": [
+    "blocks.py"
+   ],
+   "uploaded": "2026-12-27T05:02:48Z",
+   "vanilla": ">=0.3",
+   "version": "0.1.0",
+   "whitepaper": "https://arxiv.org/abs/1911.11929"
+  }
+ }
+}

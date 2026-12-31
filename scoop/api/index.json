@@ -1,0 +1,32 @@
+[
+ {
+  "id": "yixuanxu-ai/conv-blocks",
+  "publisher": "yixuanxu-ai",
+  "name": "conv-blocks",
+  "latest": "0.1.0",
+  "description": "ConvBlock, Bottleneck, CSPBlock and SPPF, the building blocks of small YOLO-style detectors.",
+  "author": "Yixuan Xu",
+  "blocks": [
+   "ConvBlock",
+   "Bottleneck",
+   "CSPBlock",
+   "SPPF"
+  ],
+  "keywords": [
+   "conv",
+   "csp",
+   "sppf",
+   "detection"
+  ],
+  "updated": "2026-12-27T05:02:48Z",
+  "first": "2026-12-27T05:02:48Z",
+  "logo": null,
+  "rating": 0.0,
+  "ratings": 0,
+  "score": 0.0,
+  "downloads": 0,
+  "week": 0,
+  "before": 0,
+  "org": false
+ }
+]
